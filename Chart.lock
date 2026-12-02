@@ -1,6 +1,6 @@
 dependencies:
 - name: javo
   repository: oci://ghcr.io/nebari-dev/charts
-  version: 0.0.0-g5219b65ca118
-digest: sha256:9ff1333daf24327bdcc804142c5099e2199f9b89e4b0f32d15629485a853f523
-generated: "2026-12-02T13:17:18.966409Z"
+  version: 0.0.0-g05b1d04f31ec
+digest: sha256:ecd9bf22cca8029fc36342874868be2f2ae6f859f47a1dc827d3810796d923cf
+generated: "2026-12-02T15:30:12.801731Z"
