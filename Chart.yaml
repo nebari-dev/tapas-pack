@@ -10,12 +10,15 @@ sources:
   - https://github.com/nebari-dev/tapas-pack
   - https://github.com/nebari-dev/tapas
 annotations:
-  # The OCI digest of the javo chart below (quay.io/nebari/charts/javo),
-  # which CI and the release pull and cosign-verify (dev/fetch-javo-chart.sh).
-  javo.nebari.dev/chart-digest: sha256:973a688290cf25b049c93c39c876a197531d5dd1e95c550e3717ef383babc897
+  # The OCI digest of the javo chart below. On this branch it is a branch
+  # build (ghcr.io/nebari-dev/charts/javo, unsigned), not a release, so
+  # dev/fetch-javo-chart.sh refuses it.
+  javo.nebari.dev/chart-digest: sha256:9c16fab4c7f1a643309806efae5597a23311c122049934eb1337a2eb091ff346
 dependencies:
   # Published by the javo repository's release workflow (see README,
   # "Publishing Tapas"). Until then, vendor it locally: make -C dev vendor-javo.
+  # Built from nebari-dev/tapas branch connectors-memory-image by its
+  # branch-image workflow.
   - name: javo
-    version: 0.2.57
-    repository: oci://quay.io/nebari/charts
+    version: 0.0.0-ga03445057c8c
+    repository: oci://ghcr.io/nebari-dev/charts
