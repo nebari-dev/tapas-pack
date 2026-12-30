@@ -17,7 +17,7 @@ NS=${NAMESPACE:-javo}
 UI=${UI_HOST:-javo.nebari.local}
 APPS=${APPS_HOST:-javo-apps.nebari.local}
 KC_HOST=${KC_HOST:-keycloak-keycloakx-http.keycloak.svc.cluster.local}
-# The realm user the operator's dev setup script creates; its password has
+# The realm user dev/cluster.sh creates (as the operator's dev setup script does); its password has
 # no default (make cluster sets it from KC_PASSWORD).
 KC_USER=${KC_USER:-admin}
 KC_PASSWORD=${KC_PASSWORD:?set KC_PASSWORD to the password of the Keycloak realm user}
