@@ -121,6 +121,11 @@ if [ "${APP_CHECK:-1}" = 1 ]; then
     sleep 1
   done
   case "$(cat "$work/code")" in 200|201) ok ;; *) die "$(cat "$work/code") $(cat "$work/app.json")" ;; esac
+  # What the probe found each time it ran (Tapas's log).
+  if [ "$try" != 1 ]; then
+    kubectl logs -n "$NS" -l app.kubernetes.io/name=javo --all-containers --prefix --tail=-1 2>/dev/null |
+      grep 'NetworkPolicy probe' | sed 's/^/  /' || true
+  fi
   name=$(sed -n 's/.*"name":"\([^"]*\)".*/\1/p' "$work/app.json" | head -1)
 
   step "The app runs"

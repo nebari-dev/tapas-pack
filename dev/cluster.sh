@@ -57,7 +57,6 @@ CM_SHA256=0fa89dcaf2878a18a9aabd3c43d36394cc672e13c526dbd72f65a73c36b58cef
 CM_CONTROLLER=sha256:0eec9c89554011c9aa16eea88ab89a91b32dc8d6eb96307b7fc2dcd6bbbc7fcf
 CM_WEBHOOK=sha256:64c4d5dd55d7d00e5b162e21887f9bffbf1e531ee0668eaf801fae9bd54e536d
 CM_CAINJECTOR=sha256:593abc7bf8b926d6fcb9c63b91504ad85e1379b25056aa5dee90b35505ab3211
-CM_STARTUPAPICHECK=sha256:ee42be19c579e5a80eab13758cc64001ae421effbd8b07030e729d33b29d3952
 # Keycloak: codecentric's keycloakx chart 7.4.0 (the sha256 of the release
 # asset, as the chart repository's index lists it) and its Keycloak 26.8.1.
 KC_CHART_URL=https://github.com/codecentric/helm-charts/releases/download/keycloakx-7.4.0/keycloakx-7.4.0.tgz
@@ -74,7 +73,6 @@ images=(
   "quay.io/jetstack/cert-manager-controller@$CM_CONTROLLER"
   "quay.io/jetstack/cert-manager-webhook@$CM_WEBHOOK"
   "quay.io/jetstack/cert-manager-cainjector@$CM_CAINJECTOR"
-  "quay.io/jetstack/cert-manager-startupapicheck@$CM_STARTUPAPICHECK"
   "quay.io/keycloak/keycloak:26.8.1@$KC_IMAGE_DIGEST" "$OPERATOR_IMAGE"
 )
 # shellcheck disable=SC2206
@@ -269,15 +267,16 @@ EOF
 
 cert_manager() {
   after cluster downloads
-  # helm waits for the chart's startupapicheck Job, which ends once the
-  # webhook admits requests.
+  # Without the chart's startupapicheck Job, which only waits until the
+  # webhook admits requests (helm waited up to 55 s for it): applying the
+  # issuers below waits for exactly that.
   helm upgrade --install cert-manager "$cache/cert-manager.tgz" -n cert-manager --create-namespace \
     --set crds.enabled=true \
     --set config.apiVersion=controller.config.cert-manager.io/v1alpha1 \
     --set config.kind=ControllerConfiguration \
     --set config.enableGatewayAPI=true \
     --set image.digest="$CM_CONTROLLER" --set webhook.image.digest="$CM_WEBHOOK" \
-    --set cainjector.image.digest="$CM_CAINJECTOR" --set startupapicheck.image.digest="$CM_STARTUPAPICHECK" \
+    --set cainjector.image.digest="$CM_CAINJECTOR" --set startupapicheck.enabled=false \
     --timeout 5m
   kubectl wait --for=condition=Available -n cert-manager --timeout=180s \
     deployment/cert-manager deployment/cert-manager-webhook deployment/cert-manager-cainjector
@@ -506,3 +505,6 @@ for _ in "${pids[@]}"; do
   fi
 done
 echo "cluster and Nebari stack ready in $SECONDS s"
+# When each pod started and became ready, and how often it restarted.
+kubectl get pods -A --sort-by=.status.startTime -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,STARTED:.status.startTime,READY:.status.conditions[?(@.type=="Ready")].lastTransitionTime,RESTARTS:.status.containerStatuses[*].restartCount'
+date -u +%FT%TZ
