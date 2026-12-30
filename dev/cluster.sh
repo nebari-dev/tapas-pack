@@ -31,6 +31,16 @@ KC_PORT=${KC_PORT:-18081}
 node=$CLUSTER_NAME-control-plane
 
 # --- Pins ---------------------------------------------------------------------
+# Checked 2026-12-30. The versions are the ones the operator's dev scripts and
+# this Makefile used before; what is new is the sha256 of each chart and the
+# digest of each image (read from the registries), and the keycloakx chart,
+# which was not pinned at all: 7.4.0 (codecentric/helm-charts, published
+# 2026-10-14; 7.4.1 is 12 days old) with Keycloak 26.8.1 (quay.io tag pushed
+# 2026-10-31). OSV: Keycloak 26.8.1 (org.keycloak:keycloak-services), MetalLB
+# 0.14.8, cert-manager 1.16.2 and CloudNativePG 1.30.3 have none; Envoy
+# Gateway 1.2.4 has 20, as it did in the operator's script: kept at the
+# version the operator is developed against, in a cluster that lives for one
+# test and serves only the runner.
 # kind v0.33.0's default node image (its release notes give the digest).
 NODE_IMAGE=docker.io/kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 # MetalLB v0.14.8's manifest at the tag's commit.
