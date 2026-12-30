@@ -16,6 +16,7 @@ A Nebari software pack for [Tapas](https://github.com/nebari-dev/tapas). It inst
 ## Requirements
 
 - A NIC cluster with nebari-operator `v0.1.2` or later, Envoy Gateway, cert-manager and Keycloak.
+- The CloudNativePG operator, 1.30 or later. NIC installs it.
 - DNS for two hosts, `javo.<domain>` and `javo-apps.<domain>` (a wildcard covers both).
 - A CNI that enforces NetworkPolicy (k3s does): apps have no login of their own, and the policy keeps other pods out.
 
@@ -48,9 +49,25 @@ From it and the release namespace the pack derives:
 | Keycloak client and its Secret | `<namespace>-javo`, `javo-oidc-client` (the operator creates both) |
 | Tapas admins | Keycloak group `javo-admins`, with NIC's realm admin `admin` in it |
 | Nebi (off) | `javo.config.nebi.enabled: true` uses nebi-pack's names when it is installed as release `nebi-pack` in namespace `nebi` |
+| Database | Postgres made by CloudNativePG: Cluster `javo-db`, two instances, backed up nightly |
 | Storage | the cluster's default StorageClass, one disk per person |
 
 Set any of them to override it, for example `javo.config.urls.uiHost: hub.example.org` or more admins under `nebariapp.auth.keycloakGroups`. Everything else is the [javo chart's values](https://github.com/nebari-dev/tapas/blob/main/deploy/helm/javo/values.yaml), under `javo:`.
+
+## Upgrading from 0.2.57 or earlier
+
+Those versions kept the database in SQLite. This one starts on a new Postgres database, so an existing install must keep its own by setting this **before** it upgrades:
+
+```yaml
+javo:
+  database:
+    engine: sqlite
+    postgres:
+      cnpg:
+        enabled: false
+```
+
+Without it `helm upgrade` refuses. Argo CD renders without seeing the cluster and cannot refuse: Tapas would start empty. The SQLite volume `javo-data` is kept either way.
 
 ## Docs
 

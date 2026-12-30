@@ -99,3 +99,20 @@ javo values are literal and checked here instead.
 {{- fail "nebariapp.auth.nebiAudience is required with javo.config.nebi.enabled: Nebi's Keycloak client ID, so Nebi accepts Tapas's ID tokens" -}}
 {{- end -}}
 {{- end }}
+
+{{/*
+Fails an upgrade that would leave a SQLite database behind: Tapas runs on
+SQLite in this namespace (Deployment javo), the values say Postgres, and no
+Cluster javo-db was prepared to move it to. Helm only: lookup finds nothing
+when the chart is rendered without the cluster (helm template, Argo CD).
+*/}}
+{{- define "javo-pack.keepSQLite" -}}
+{{- if eq .Values.javo.database.engine "postgres" -}}
+{{- $old := lookup "apps/v1" "Deployment" .Release.Namespace "javo" -}}
+{{- if and $old (contains "--database-path=" (toJson $old.spec.template.spec.containers)) -}}
+{{- if not (lookup "postgresql.cnpg.io/v1" "Cluster" .Release.Namespace "javo-db") -}}
+{{- fail "Tapas runs on SQLite here, and these values start it on a new, empty Postgres database: to keep its data set javo.database.engine=sqlite and javo.database.postgres.cnpg.enabled=false" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end }}

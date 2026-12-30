@@ -17,6 +17,7 @@ The Nebari pack specification asks for exactly one NebariApp per pack. A
 NebariApp has one hostname, and Tapas needs a second origin for apps (sharing
 is refused without it), hence the second one. It carries no auth.
 */ -}}
+{{- include "javo-pack.keepSQLite" . }}
 {{- if .Values.nebariapp.enabled }}
 {{- include "javo-pack.validate" . }}
 {{- $na := .Values.nebariapp }}

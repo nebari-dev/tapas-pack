@@ -97,18 +97,28 @@ javo:
   # The image is the one the published javo chart pins (repository, tag and
   # digest of its release), so it follows the javo dependency in Chart.yaml.
 
-  # SQLite: Tapas's gateway and controller run in one pod (one replica,
-  # Recreate) and the database is a file on a volume kept on uninstall.
-  # It needs nothing else in the cluster, and one replica serves a team of
-  # the size a data science pack serves today. Use Postgres (engine:
-  # postgres, postgres.dsnSecret) for more than one replica or when the
-  # cluster already runs a managed Postgres (CloudNativePG on NIC).
+  # Postgres, made by the CloudNativePG operator NIC installs: the Cluster
+  # javo-db in the release namespace, kept with its data on uninstall. The
+  # gateway and the controller are Deployments that roll, so an upgrade does
+  # not take Tapas down.
+  #
+  # A database of your own: cnpg.enabled: false and postgres.dsnSecret, a
+  # Secret whose key dsn holds the connection string.
+  # Without either: engine: sqlite and cnpg.enabled: false run everything in
+  # one pod with the database in a file; each upgrade stops it for a minute.
+  # An install that already runs on SQLite must set these two before it
+  # upgrades to this version, or it starts on a new, empty database.
   database:
-    engine: sqlite
-    sqlite:
-      size: 5Gi
-      # Empty: the cluster's default StorageClass.
-      storageClass: ""
+    engine: postgres
+    postgres:
+      cnpg:
+        enabled: true
+        # One takes over when the other's node goes away.
+        instances: 2
+        storage:
+          size: 5Gi
+          # Empty: the cluster's default StorageClass.
+          storageClass: ""
     # Database copies every night at 02:00, the newest 7 kept (the javo
     # chart's default). Empty turns them off.
     backup:

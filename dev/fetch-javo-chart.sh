@@ -28,11 +28,11 @@ ref="refs/tags/v$version"
 signed_by_javo_release() {
   cosign verify "$1" \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-    --certificate-identity "https://github.com/nebari-dev/javo/.github/workflows/release.yaml@$ref" \
-    --certificate-github-workflow-repository nebari-dev/javo \
+    --certificate-identity "https://github.com/nebari-dev/tapas/.github/workflows/release.yaml@$ref" \
+    --certificate-github-workflow-repository nebari-dev/tapas \
     --certificate-github-workflow-ref "$ref" \
     --certificate-github-workflow-trigger push >/dev/null ||
-    die "$1 is not signed by nebari-dev/javo's release workflow for $ref"
+    die "$1 is not signed by nebari-dev/tapas's release workflow for $ref"
 }
 
 signed_by_javo_release "$chart@$digest"
@@ -59,4 +59,4 @@ signed_by_javo_release "$image"
 mkdir -p charts
 rm -f charts/javo-*.tgz
 cp "$tgz" "charts/javo-$version.tgz"
-echo "charts/javo-$version.tgz: $chart@$digest, image $image, both signed by nebari-dev/javo's release workflow for $ref"
+echo "charts/javo-$version.tgz: $chart@$digest, image $image, both signed by nebari-dev/tapas's release workflow for $ref"

@@ -61,6 +61,10 @@ if render $minimal; then
   has "icon: \"https://javo.example.com/favicon.svg\""
   has "mode: perUser"
   has_after "members:" "- admin"
+  has "apiVersion: postgresql.cnpg.io/v1"
+  has_after "spec:" "instances: 2"
+  has "secretName: javo-db-app"
+  lacks "--database-path"
   lacks "nebi-audience"
   lacks ".Values.global"
   lacks ".Release.Namespace"
@@ -75,6 +79,19 @@ fi
 if render $minimal --set javo.config.nebi.enabled=true; then
   has "included.client.audience: \"nebi-nebi-pack-nebari-nebi-pack\""
   has "url: http://nebi-pack-nebari-nebi-pack.nebi.svc.cluster.local"
+fi
+
+# SQLite stays possible, for installs that already have their data there.
+sqlite="--set javo.database.engine=sqlite --set javo.database.postgres.cnpg.enabled=false"
+if render $minimal $sqlite; then
+  has "--database-path="
+  lacks "apiVersion: postgresql.cnpg.io/v1"
+fi
+
+# A Postgres of your own.
+if render $minimal --set javo.database.postgres.cnpg.enabled=false --set javo.database.postgres.dsnSecret=my-db; then
+  has "secretName: my-db"
+  lacks "apiVersion: postgresql.cnpg.io/v1"
 fi
 
 # Explicit values win over the derived ones.

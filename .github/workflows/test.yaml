@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   # The pack on a kind cluster with the Nebari stack (MetalLB, Envoy Gateway,
-  # cert-manager, Keycloak, nebari-operator), then a Keycloak sign-in to Tapas
+  # cert-manager, Keycloak, nebari-operator) and CloudNativePG, then a Keycloak sign-in to Tapas
   # through the gateway and an app opened on the apps host (dev/verify-signin.sh).
   integration:
     runs-on: ubuntu-24.04
@@ -52,6 +52,9 @@ jobs:
       - name: Sign in through the gateway and open an app
         run: make -C dev verify
 
+      - name: Refuse to leave a SQLite database behind
+        run: make -C dev check-upgrade
+
       - name: Debug info on failure
         if: failure()
         env:
@@ -61,6 +64,7 @@ jobs:
           kubectl describe nebariapp -n javo || true
           kubectl get httproute,securitypolicy -A || true
           kubectl get pods -A || true
-          kubectl logs -n javo deploy/javo --all-containers --tail=200 || true
+          kubectl describe cluster.postgresql.cnpg.io -n javo || true
+          kubectl logs -n javo -l app.kubernetes.io/name=javo --all-containers --prefix --tail=200 || true
           kubectl logs -n nebari-operator-system deploy/nebari-operator-controller-manager --tail=200 || true
           kubectl get events -A --sort-by=.lastTimestamp | tail -60 || true
