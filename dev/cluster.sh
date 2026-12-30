@@ -507,4 +507,11 @@ done
 echo "cluster and Nebari stack ready in $SECONDS s"
 # When each pod started and became ready, and how often it restarted.
 kubectl get pods -A --sort-by=.status.startTime -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,STARTED:.status.startTime,READY:.status.conditions[?(@.type=="Ready")].lastTransitionTime,RESTARTS:.status.containerStatuses[*].restartCount'
+kubectl get node -o jsonpath='{range .items[0].status.conditions[*]}{.type}={.status} since {.lastTransitionTime}{"\n"}{end}'
 date -u +%FT%TZ
+# Why a pod restarted.
+kubectl get pods -A -o jsonpath='{range .items[?(@.status.containerStatuses[0].restartCount>0)]}{.metadata.namespace} {.metadata.name}{"\n"}{end}' |
+  while read -r ns pod; do
+    echo "--- $ns/$pod, before its restart:"
+    kubectl logs -n "$ns" "$pod" --previous --all-containers --tail=15 || true
+  done
