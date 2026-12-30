@@ -17,7 +17,7 @@ NS=${NAMESPACE:-javo}
 UI=${UI_HOST:-javo.nebari.local}
 APPS=${APPS_HOST:-javo-apps.nebari.local}
 KC_HOST=${KC_HOST:-keycloak-keycloakx-http.keycloak.svc.cluster.local}
-# The realm user the operator's dev setup script creates; its password has
+# The realm user dev/cluster.sh creates (as the operator's dev setup script does); its password has
 # no default (make cluster sets it from KC_PASSWORD).
 KC_USER=${KC_USER:-admin}
 KC_PASSWORD=${KC_PASSWORD:?set KC_PASSWORD to the password of the Keycloak realm user}
@@ -46,9 +46,9 @@ c() {
     --connect-to "$KC_HOST:80:127.0.0.1:$KC_PORT" "$@"
 }
 
-for _ in $(seq 1 30); do
+for _ in $(seq 1 150); do
   c -o /dev/null "https://$UI/healthz" && break
-  sleep 1
+  sleep 0.2
 done
 
 step() { printf '%-60s' "$1"; }
@@ -110,22 +110,29 @@ if [ "${APP_CHECK:-1}" = 1 ]; then
   # The app has no login of its own, so Tapas creates it only once its
   # NetworkPolicy probe has seen the policy enforced. The first probe runs as
   # Tapas starts and can end Unknown; it tries again after 30 s, then 60 s.
-  for try in $(seq 1 12); do
+  # Asked every second, for up to two minutes as before, so the app is made
+  # as soon as the probe passes.
+  for try in $(seq 1 120); do
     c -o "$work/app.json" -w '%{http_code}' -H 'Content-Type: application/json' -H 'X-Javo-Request: 1' \
       -d "{\"displayName\":\"Pack check $(date +%s)\",\"template\":\"container\",\"image\":\"$APP_IMAGE\",\"port\":8080}" \
       "https://$UI/api/workspaces" >"$work/code"
     grep -q 'does not enforce NetworkPolicy' "$work/app.json" || break
     [ "$try" = 1 ] && echo "  waiting for Tapas's NetworkPolicy probe"
-    sleep 10
+    sleep 1
   done
   case "$(cat "$work/code")" in 200|201) ok ;; *) die "$(cat "$work/code") $(cat "$work/app.json")" ;; esac
+  # What the probe found each time it ran (Tapas's log).
+  if [ "$try" != 1 ]; then
+    kubectl logs -n "$NS" -l app.kubernetes.io/name=javo --all-containers --prefix --tail=-1 2>/dev/null |
+      grep 'NetworkPolicy probe' | sed 's/^/  /' || true
+  fi
   name=$(sed -n 's/.*"name":"\([^"]*\)".*/\1/p' "$work/app.json" | head -1)
 
   step "The app runs"
-  for _ in $(seq 1 90); do
+  for _ in $(seq 1 180); do
     c "https://$UI/api/workspaces/$name" >"$work/app.json"
     grep -q '"phase":"Running"' "$work/app.json" && break
-    sleep 2
+    sleep 1
   done
   grep -q '"phase":"Running"' "$work/app.json" && ok || die "$(cat "$work/app.json")"
   url=$(sed -n 's/.*"url":"\([^"]*\)".*/\1/p' "$work/app.json" | head -1)
