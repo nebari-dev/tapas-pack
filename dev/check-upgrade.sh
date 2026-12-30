@@ -14,7 +14,7 @@ trap 'kubectl delete namespace "$ns" --wait=false >/dev/null' EXIT
 kubectl create namespace "$ns" >/dev/null
 kubectl create deployment javo -n "$ns" --image=example.invalid/none --replicas=0 -- /javo --database-path=/data/javo.db >/dev/null
 
-render() { helm template javo-pack . -n "$ns" --dry-run=server --set global.domain=example.com "$@" 2>&1; }
+render() { helm template javo-pack . -n "$ns" --dry-run=server --is-upgrade --set global.domain=example.com "$@" 2>&1; }
 
 if out=$(render); then echo "FAIL: rendered onto an empty database"; exit 1; fi
 echo "$out" | grep -qF "Tapas runs on SQLite here" || { echo "FAIL: refused for another reason: $out"; exit 1; }
