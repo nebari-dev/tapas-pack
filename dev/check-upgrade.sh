@@ -2,7 +2,8 @@
 # Checks, on the dev cluster, that the pack refuses to start Tapas on a new
 # Postgres database where it runs on SQLite, unless told to keep SQLite or a
 # database was prepared to move to. Makes a namespace of its own with a
-# stand-in for the old Deployment, and deletes it.
+# stand-in for the old Deployment, and deletes it. Run it before make up: an
+# installed pack owns the apps namespace, which a second one cannot take.
 #
 # Usage: make check-upgrade
 set -eu

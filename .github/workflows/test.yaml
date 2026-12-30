@@ -46,14 +46,14 @@ jobs:
       - name: Create the cluster and the Nebari stack
         run: make -C dev cluster
 
+      - name: Refuse to leave a SQLite database behind
+        run: make -C dev check-upgrade
+
       - name: Install the pack
         run: make -C dev up
 
       - name: Sign in through the gateway and open an app
         run: make -C dev verify
-
-      - name: Refuse to leave a SQLite database behind
-        run: make -C dev check-upgrade
 
       - name: Debug info on failure
         if: failure()
