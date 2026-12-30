@@ -2,9 +2,9 @@ apiVersion: v2
 name: javo-pack
 description: Tapas (apps, notebooks and jobs for teams) on Nebari, with routing, TLS and Keycloak sign-in from the nebari-operator
 type: application
-version: 0.2.57
+version: 0.5.76
 # Version of Tapas shipped by the javo dependency pinned below.
-appVersion: "0.2.57"
+appVersion: "0.5.76"
 home: https://github.com/nebari-dev/tapas-pack
 sources:
   - https://github.com/nebari-dev/tapas-pack
@@ -12,10 +12,10 @@ sources:
 annotations:
   # The OCI digest of the javo chart below (quay.io/nebari/charts/javo),
   # which CI and the release pull and cosign-verify (dev/fetch-javo-chart.sh).
-  javo.nebari.dev/chart-digest: sha256:973a688290cf25b049c93c39c876a197531d5dd1e95c550e3717ef383babc897
+  javo.nebari.dev/chart-digest: sha256:9e8ca5d105f6963bcb41cac8140cc621bac6f8180ed1cd6cc75ca8ed595e2cd7
 dependencies:
   # Published by the javo repository's release workflow (see README,
   # "Publishing Tapas"). Until then, vendor it locally: make -C dev vendor-javo.
   - name: javo
-    version: 0.2.57
+    version: 0.5.76
     repository: oci://quay.io/nebari/charts

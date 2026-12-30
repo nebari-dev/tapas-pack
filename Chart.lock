@@ -1,6 +1,6 @@
 dependencies:
 - name: javo
   repository: oci://quay.io/nebari/charts
-  version: 0.2.57
-digest: sha256:17f100b5e970a0a2aa8b0ac80d5863a9c889b94b0f5ffc2f181ff2c8af752f67
-generated: "2026-11-17T13:34:51.806598Z"
+  version: 0.5.76
+digest: sha256:2554b39c0e0e0429fa116f0dd4e24cf085f097e9bd0c35064ed8c850b5ff5dac
+generated: "2026-12-30T14:20:05.995215Z"

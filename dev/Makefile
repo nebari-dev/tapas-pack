@@ -1,7 +1,8 @@
 # Local development for javo-pack on kind.
 #
 # Creates a kind cluster with the Nebari stack the operator's own dev scripts
-# install (MetalLB, Envoy Gateway, cert-manager, Keycloak, nebari-operator),
+# install (MetalLB, Envoy Gateway, cert-manager, Keycloak, nebari-operator)
+# and CloudNativePG,
 # installs the pack with both NebariApps enabled, and signs in to Tapas through
 # the gateway with a Keycloak user (verify-signin.sh).
 #
@@ -17,6 +18,7 @@
 #   make load-image     Load JAVO_IMAGE into the kind nodes
 #   make up             Install the pack (needs vendor-javo and load-image first)
 #   make verify         Sign in through the gateway with Keycloak and open Tapas
+#   make check-upgrade  Check that an install on SQLite is not upgraded onto an empty database
 #   make down           Delete the cluster
 #
 # Before the Tapas chart is published, point JAVO_CHART_DIR at a checkout:
@@ -33,6 +35,10 @@ OPERATOR_SHA   := 38447bf2323ee3398a9b667ad71fad2c40f54218
 OPERATOR_INSTALL_SHA256 := 7d65d40b8039d41fee349d9df0755a3907664236b9b35a9a4b2901bd16eb7e28
 METALLB_SHA    := 80fa562f23fdf05b578329adbcfc4c5da534760f
 METALLB_SHA256 := 11b5906021fde56040cf10d1bcbaf5c2b7a4206045ebb103915347dfcc533f0e
+# CloudNativePG 1.30.3: the release's manifest and the image it names.
+CNPG_VERSION   := 1.30.3
+CNPG_SHA256    := 31b9ff24a7e69de6d2742ffc7f3bfb0363da0a98f5f1495bc625a2ee48177251
+CNPG_DIGEST    := sha256:9f17767e19b273220953f92a5554da7ed6b4aef8c99eae64340c3f8215136357
 CACHE_DIR      := .cache
 OPERATOR_REPO  := $(CACHE_DIR)/nebari-operator
 KUBECONFIG     := $(abspath $(CACHE_DIR))/kubeconfig
@@ -75,13 +81,13 @@ export METALLB_POOL
 # fetch <url>,<sha256>,<file>: download url to file; fail unless it has that sha256.
 fetch = mkdir -p $(dir $(3)) && curl -fsSLo $(3) $(1) && echo "$(2)  $(3)" | shasum -a 256 -c -
 
-.PHONY: cluster vendor-javo load-image up verify down
+.PHONY: cluster vendor-javo load-image up verify check-upgrade down
 
 cluster:
 	@if kind get clusters 2>/dev/null | grep -q "^$(CLUSTER_NAME)$$"; then \
 		echo "Cluster '$(CLUSTER_NAME)' already exists, skipping setup"; \
 	else \
-		$(MAKE) _clone-operator _kind-create _metallb _services _keycloak-setup _operator; \
+		$(MAKE) _clone-operator _kind-create _metallb _cnpg _services _keycloak-setup _operator; \
 	fi
 
 _clone-operator:
@@ -109,6 +115,11 @@ _metallb:
 	@KIND_NET_CIDR=$$(docker network inspect kind -f '{{range .IPAM.Config}}{{.Subnet}}{{"\n"}}{{end}}' | grep '\.' | head -n1); \
 	BASE_IP=$$(echo $${KIND_NET_CIDR} | awk -F. '{print $$1"."$$2}'); \
 	echo "$$METALLB_POOL" | sed "s/METALLB_BASE_IP/$${BASE_IP}/g" | kubectl apply -f -
+
+_cnpg:
+	$(call fetch,https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$(CNPG_VERSION)/cnpg-$(CNPG_VERSION).yaml,$(CNPG_SHA256),$(CACHE_DIR)/cnpg.yaml)
+	sed 's|\(ghcr.io/cloudnative-pg/cloudnative-pg:$(CNPG_VERSION)\)$$|\1@$(CNPG_DIGEST)|' $(CACHE_DIR)/cnpg.yaml | kubectl apply --server-side -f -
+	kubectl wait --for=condition=available deployment/cnpg-controller-manager -n cnpg-system --timeout=180s
 
 # The operator's install.sh ends by adding the gateway IP to /etc/hosts with
 # sudo. Nothing below needs that entry: verify-signin.sh resolves every host
@@ -145,6 +156,9 @@ up:
 
 verify:
 	NAMESPACE=$(NAMESPACE) ./verify-signin.sh
+
+check-upgrade:
+	./check-upgrade.sh
 
 down:
 	kind delete cluster --name $(CLUSTER_NAME) --kubeconfig $(KUBECONFIG)

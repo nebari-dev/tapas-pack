@@ -5,6 +5,11 @@ global:
   domain: nebari.local
 
 javo:
+  # One node, so a second copy of the database would protect nothing.
+  database:
+    postgres:
+      cnpg:
+        instances: 1
   image:
     pullPolicy: IfNotPresent
   config:
