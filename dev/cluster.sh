@@ -83,9 +83,15 @@ images+=(${PREPULL_IMAGES:-})
 # --- Running parts at the same time ---------------------------------------------
 state=$(mktemp -d)
 mkdir -p "$cache"
+# Ends a part and everything it started.
+killtree() {
+  local c
+  for c in $(pgrep -P "$1"); do killtree "$c"; done
+  kill "$1" 2>/dev/null || true
+}
 cleanup() {
-  local rc=$?
-  jobs -p | xargs -r kill 2>/dev/null || true
+  local rc=$? p
+  for p in $(jobs -p); do killtree "$p"; done
   rm -rf "$state"
   exit "$rc"
 }
@@ -155,6 +161,7 @@ downloads() {
   fetch "$CNPG_URL" "$CNPG_SHA256" "$cache/cnpg.yaml" &
   fetch "$OPERATOR_URL" "$OPERATOR_SHA256" "$cache/nebari-operator-install.yaml" &
   fetch "$KC_CHART_URL" "$KC_CHART_SHA256" "$cache/keycloakx.tgz" &
+  mkdir -p "$cache/eg" "$cache/cm"
   (helm pull "$EG_CHART" --version "$EG_VERSION" -d "$cache/eg" >/dev/null &&
     fetch "file://$cache/eg/gateway-helm-$EG_VERSION.tgz" "$EG_SHA256" "$cache/gateway-helm.tgz") &
   (helm pull "$CM_CHART" --version "$CM_VERSION" -d "$cache/cm" >/dev/null &&
@@ -491,8 +498,11 @@ part gateway gateway
 part keycloak keycloak
 part operator operator
 
-rc=0
-for p in "${pids[@]}"; do wait "$p" || rc=1; done
-ls "$state" | sed -n 's/^failed\./failed: /p'
-[ "$rc" = 0 ] && echo "cluster and Nebari stack ready in $SECONDS s"
-exit "$rc"
+# The first part to fail ends the others.
+for _ in "${pids[@]}"; do
+  if ! wait -n; then
+    echo "failed: $(ls "$state" | sed -n 's/^failed\.//p' | xargs)"
+    exit 1
+  fi
+done
+echo "cluster and Nebari stack ready in $SECONDS s"
