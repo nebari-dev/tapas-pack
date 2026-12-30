@@ -147,8 +147,32 @@ apply_when_accepted() {
 }
 
 # --- The parts ----------------------------------------------------------------
+# One node, as kind makes it by default, with three of Kubernetes' intervals
+# shortened so the cluster acts on a change at once instead of on its next
+# tick (each is a wait, not a check):
+#   syncFrequency 60 s -> 5 s: a Secret's new content reaches the pods that
+#     mount it (MetalLB's controller waited up to a minute for its webhook
+#     certificate, and its liveness probe restarted it meanwhile);
+#   nodeStatusUpdateFrequency 10 s -> 1 s and node-monitor-period 5 s -> 1 s:
+#     the node is Ready, and untainted for pods, as soon as its network is.
 cluster() {
-  kind create cluster --name "$CLUSTER_NAME" --image "$NODE_IMAGE" --kubeconfig "$KUBECONFIG"
+  cat >"$state/kind.yaml" <<'KIND'
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+kubeadmConfigPatches:
+- |
+  kind: KubeletConfiguration
+  syncFrequency: 5s
+  nodeStatusUpdateFrequency: 1s
+- |
+  apiVersion: kubeadm.k8s.io/v1beta4
+  kind: ClusterConfiguration
+  controllerManager:
+    extraArgs:
+    - name: node-monitor-period
+      value: 1s
+KIND
+  kind create cluster --name "$CLUSTER_NAME" --image "$NODE_IMAGE" --kubeconfig "$KUBECONFIG" --config "$state/kind.yaml"
   # A second kind cluster on the same Docker VM can exhaust inotify instances
   # and crash-loop kube-proxy; raise the limit on this node.
   docker exec "$node" sysctl -w fs.inotify.max_user_instances=1024

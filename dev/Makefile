@@ -68,6 +68,8 @@ up:
 	helm upgrade --install $(RELEASE) $(CHART_DIR) -n $(NAMESPACE) -f $(VALUES) $(HELM_ARGS) --wait --timeout 5m
 	kubectl wait -n $(NAMESPACE) --for=condition=Ready nebariapp --all --timeout=180s
 	kubectl get nebariapp -n $(NAMESPACE)
+	@# When each pod started and became ready.
+	@kubectl get pods -n $(NAMESPACE) --sort-by=.status.startTime -o custom-columns='POD:.metadata.name,STARTED:.status.startTime,READY:.status.conditions[?(@.type=="Ready")].lastTransitionTime,RESTARTS:.status.containerStatuses[*].restartCount'
 
 verify:
 	NAMESPACE=$(NAMESPACE) ./verify-signin.sh
